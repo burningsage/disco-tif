@@ -1,5 +1,9 @@
 # History
 
+## 0.1.1 (2026-12-02)
+
+* README images and links are absolute GitHub URLs, so they show on PyPI.
+
 ## 0.1.0 (2026-12-02)
 
 * Rewrite focused on principal-component hillshades: closed-form 3x3 PCA, streaming over raster blocks, cell-size and CRS aware gradients, and one basis shared across many rasters. See `plans/hillshade_pca_rewrite.md`.

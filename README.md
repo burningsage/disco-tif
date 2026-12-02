@@ -2,9 +2,9 @@
 
 Principal-component hillshades for digital elevation models, at any raster size.
 
-<img src="docs/images/hspca_example.jpg" width="500" alt="A 1 m LiDAR DTM, its three hillshade principal components and their RGB composite">
+<img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/hspca_example.jpg" width="500" alt="A 1 m LiDAR DTM, its three hillshade principal components and their RGB composite">
 
-*A 2.5 km crop of a 1 m USGS 3DEP LiDAR tile near Blue Mesa Reservoir, Colorado. Top: the DTM. Middle: the three principal components of 16 hillshades (8 azimuths at 30 and 60 degrees), with the share of variance each explains. Bottom: the three components as an RGB composite. Made by the [example notebook](example_notebooks/hillshade_pca_example.ipynb).*
+*A 2.5 km crop of a 1 m USGS 3DEP LiDAR tile near Blue Mesa Reservoir, Colorado. Top: the DTM. Middle: the three principal components of 16 hillshades (8 azimuths at 30 and 60 degrees), with the share of variance each explains. Bottom: the three components as an RGB composite. Made by the [example notebook](https://github.com/burningsage/disco-tif/blob/master/example_notebooks/hillshade_pca_example.ipynb).*
 
 A single hillshade hides every feature that runs parallel to its sun. The usual fix is to shade from many directions and reduce the stack with principal component analysis, so the first few components carry the relief from all of them (Devereux et al. 2008). disco-tif does that without ever building the stack, which makes it fast and lets it stream rasters of any size in fixed memory.
 
@@ -39,7 +39,7 @@ products["c1"]   # path to the first component
 
 The components are shading layers, so in a GIS they go where a hillshade would: on top of the elevation colors, with some transparency. The figure below drapes an ordinary hillshade and each component over the DTM at 50 % opacity. On this tile PC1 and PC2 act like hillshades lit from two nearly perpendicular directions, about 280 and 10 degrees (the sun direction of a component is `atan2(east, north)` of its weights in the basis JSON), and PC3 follows slope, bright where the ground is flat and dark where it is steep.
 
-<img src="docs/images/hspca_overlay.jpg" width="600" alt="An ordinary hillshade and PC1-PC3 draped at 50 % opacity over the DTM colored with the terrain colormap">
+<img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/hspca_overlay.jpg" width="600" alt="An ordinary hillshade and PC1-PC3 draped at 50 % opacity over the DTM colored with the terrain colormap">
 
 *The same crop with a hillshade (sun at 315/45) and PC1-PC3 each draped at 50 % opacity over the DTM, colored with matplotlib's terrain colormap.*
 
@@ -94,8 +94,8 @@ Other details:
 
 ## History
 
-disco-tif started at EMerald Geomodelling as a set of tools for colorizing and hillshading GeoTIFFs. Version 0.1.0 is a rewrite around the closed-form hillshade PCA and drops the colorizing, lookup-table and mapfile functions. Pin `disco-tif<0.1` to keep the old API. See [HISTORY.md](HISTORY.md).
+disco-tif started at EMerald Geomodelling as a set of tools for colorizing and hillshading GeoTIFFs. Version 0.1.0 is a rewrite around the closed-form hillshade PCA and drops the colorizing, lookup-table and mapfile functions. Pin `disco-tif<0.1` to keep the old API. See [HISTORY.md](https://github.com/burningsage/disco-tif/blob/master/HISTORY.md).
 
 ## License
 
-MIT. See [LICENSE.md](LICENSE.md).
+MIT. See [LICENSE.md](https://github.com/burningsage/disco-tif/blob/master/LICENSE.md).
