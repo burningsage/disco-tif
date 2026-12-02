@@ -1,6 +1,6 @@
 # History
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-02)
 
 * Rewrite focused on principal-component hillshades: closed-form 3x3 PCA, streaming over raster blocks, cell-size and CRS aware gradients, and one basis shared across many rasters. See `plans/hillshade_pca_rewrite.md`.
 * Development moves to https://github.com/burningsage/disco-tif.
