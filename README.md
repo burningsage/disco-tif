@@ -2,9 +2,9 @@
 
 Principal-component hillshades for digital elevation models, at any raster size.
 
-![Hillshade, PC1, PC2 and the RGB composite of a 1 m LiDAR DTM](docs/images/hspca_example.jpg)
+<img src="docs/images/hspca_example.jpg" width="500" alt="A 1 m LiDAR DTM, its three hillshade principal components and their RGB composite">
 
-*A 2.5 km crop of a 1 m USGS 3DEP LiDAR tile near Blue Mesa Reservoir, Colorado. Top left is an ordinary hillshade with the sun at azimuth 315 and altitude 45. The other panels are the first two principal components of 16 hillshades (8 azimuths at 30 and 60 degrees) and the RGB composite of the first three. Made by the [example notebook](example_notebooks/hillshade_pca_example.ipynb).*
+*A 2.5 km crop of a 1 m USGS 3DEP LiDAR tile near Blue Mesa Reservoir, Colorado. Top: the DTM. Middle: the three principal components of 16 hillshades (8 azimuths at 30 and 60 degrees), with the share of variance each explains. Bottom: the three components as an RGB composite. Made by the [example notebook](example_notebooks/hillshade_pca_example.ipynb).*
 
 A single hillshade hides every feature that runs parallel to its sun. The usual fix is to shade from many directions and reduce the stack with principal component analysis, so the first few components carry the relief from all of them (Devereux et al. 2008). disco-tif does that without ever building the stack, which makes it fast and lets it stream rasters of any size in fixed memory.
 
