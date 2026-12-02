@@ -35,6 +35,16 @@ products = disco_tif.hillshade_pca("dtm.tif", "out/")
 products["c1"]   # path to the first component
 ```
 
+## Using the components
+
+The components are shading layers, so in a GIS they go where a hillshade would: on top of the elevation colors, with some transparency. The figure below drapes an ordinary hillshade and each component over the DTM at 50 % opacity. On this tile PC1 and PC2 act like hillshades lit from two nearly perpendicular directions, about 280 and 10 degrees (the sun direction of a component is `atan2(east, north)` of its weights in the basis JSON), and PC3 follows slope, bright where the ground is flat and dark where it is steep.
+
+<img src="docs/images/hspca_overlay.jpg" width="600" alt="An ordinary hillshade and PC1-PC3 draped at 50 % opacity over the DTM colored with the terrain colormap">
+
+*The same crop with a hillshade (sun at 315/45) and PC1-PC3 each draped at 50 % opacity over the DTM, colored with matplotlib's terrain colormap.*
+
+`disco-tif hillshade` writes the single hillshade for that kind of comparison.
+
 ## Many tiles, one basis
 
 To give a set of tiles or survey blocks the same color scale, fit one basis to all of them and apply it to each:
