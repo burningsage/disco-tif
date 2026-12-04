@@ -49,7 +49,7 @@ def unit_normals(z, dx_east, dy_north):
     return normals
 
 
-def dem_normals(path, *, z_units=None, window=None):
+def dem_normals(path, *, z_units=None, z_factor=1.0, window=None):
     """Unit surface normals of a DEM file, using its real cell spacing and units.
 
     Parameters
@@ -59,6 +59,8 @@ def dem_normals(path, *, z_units=None, window=None):
     z_units : {None, "m", "ft", "us_ft"}
         Unit of the elevation values. None means the projected CRS unit; required for
         a geographic CRS.
+    z_factor : float
+        Vertical exaggeration, dimensionless. See `read_elevation`.
     window : rasterio.windows.Window, optional
         Sub-window to read. The outer row and column of a window get one-sided
         gradients, so callers tiling a raster should read with a one-cell halo.
@@ -70,11 +72,11 @@ def dem_normals(path, *, z_units=None, window=None):
     profile : dict
         Raster profile for the area read.
     """
-    z, dx_east, dy_north, profile = read_elevation(path, z_units=z_units, window=window)
+    z, dx_east, dy_north, profile = read_elevation(path, z_units=z_units, z_factor=z_factor, window=window)
     return unit_normals(z, dx_east, dy_north), profile
 
 
-def normal_blocks(path, *, z_units=None, block_size=1024):
+def normal_blocks(path, *, z_units=None, z_factor=1.0, block_size=1024):
     """Unit normals of a DEM file, block by block.
 
     Each block is read with a one-cell halo, so the normals equal those of a whole
@@ -86,6 +88,8 @@ def normal_blocks(path, *, z_units=None, block_size=1024):
         Elevation raster readable by rasterio; band 1 is used.
     z_units : {None, "m", "ft", "us_ft"}
         Unit of the elevation values. See `dem_normals`.
+    z_factor : float
+        Vertical exaggeration, dimensionless. See `read_elevation`.
     block_size : int
         Block side [cells].
 
@@ -99,5 +103,5 @@ def normal_blocks(path, *, z_units=None, block_size=1024):
     with rasterio.open(path) as src:
         height, width = src.height, src.width
     for window, padded, inner in block_windows(height, width, block_size):
-        normals, _ = dem_normals(path, z_units=z_units, window=padded)
+        normals, _ = dem_normals(path, z_units=z_units, z_factor=z_factor, window=padded)
         yield window, normals[inner]

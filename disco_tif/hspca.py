@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import rasterio
 
-from disco_tif.io import cell_size, create_geotiff
+from disco_tif.io import cell_size, check_z_factor, create_geotiff
 from disco_tif.normals import normal_blocks
 from disco_tif.pca import (DEFAULT_ALTITUDES, DEFAULT_AZIMUTHS, Moments, basis_from_moments, stretch_limits,
                            to_uint8, transform)
@@ -28,7 +28,7 @@ OUTPUTS = ("components", "rgb")
 
 
 def fit_basis(src_paths, *, azimuths=DEFAULT_AZIMUTHS, altitudes=DEFAULT_ALTITUDES, z_units=None,
-              block_size=1024, sample_size=1_000_000, stretch=(1, 99), seed=0,
+              z_factor=1.0, block_size=1024, sample_size=1_000_000, stretch=(1, 99), seed=0,
               allow_mixed_resolution=False):
     """Fit one hillshade PCA basis to one or more DEMs, streaming.
 
@@ -51,6 +51,13 @@ def fit_basis(src_paths, *, azimuths=DEFAULT_AZIMUTHS, altitudes=DEFAULT_ALTITUD
     z_units : {None, "m", "ft", "us_ft"}
         Unit of the elevation values, the same for every input. None means the
         projected CRS unit; required for a geographic CRS.
+    z_factor : float
+        Vertical exaggeration, dimensionless: the values are multiplied by it after
+        the `z_units` conversion. It changes the basis, not just the contrast, so it
+        is stored in the basis and `apply_basis` reuses it. For a raster that is not
+        an elevation, it is the meters of relief one raster unit shades as; a start is
+        ``tan(30 deg) / median gradient``, which puts typical slopes near 30 degrees.
+        Negative flips the relief.
     block_size : int
         Block side [cells]. Changes memory use only, not the result.
     sample_size : int
@@ -78,6 +85,7 @@ def fit_basis(src_paths, *, azimuths=DEFAULT_AZIMUTHS, altitudes=DEFAULT_ALTITUD
         valid cells, or the sample holds none.
     """
     paths = [src_paths] if isinstance(src_paths, (str, os.PathLike)) else list(src_paths)
+    z_factor = check_z_factor(z_factor)  # fail before reading anything
     cells = [cell_size(path) for path in paths]
     if not allow_mixed_resolution:
         _check_resolution(paths, cells)
@@ -89,7 +97,7 @@ def fit_basis(src_paths, *, azimuths=DEFAULT_AZIMUTHS, altitudes=DEFAULT_ALTITUD
     moments, sample, inputs = Moments(), [], []
     for i, (path, (_, width)) in enumerate(zip(paths, shapes)):
         own = Moments()
-        for window, normals in normal_blocks(path, z_units=z_units, block_size=block_size):
+        for window, normals in normal_blocks(path, z_units=z_units, z_factor=z_factor, block_size=block_size):
             own += Moments.of(normals)
             sample.append(normals[_sampled(window, width, keep, seed, i)])
         moments += own
@@ -103,7 +111,7 @@ def fit_basis(src_paths, *, azimuths=DEFAULT_AZIMUTHS, altitudes=DEFAULT_ALTITUD
     log.info("fitted a basis to %d raster(s), %d valid cells; explained %s", len(paths), moments.count,
              " / ".join(f"{100 * x:.1f} %" for x in basis.explained))
     return replace(basis, stretch_percentiles=tuple(float(p) for p in stretch),
-                   stretch_low=low, stretch_high=high, inputs=tuple(inputs))
+                   stretch_low=low, stretch_high=high, inputs=tuple(inputs), z_factor=z_factor)
 
 
 def score_blocks(path, basis, *, z_units=None, block_size=1024):
@@ -114,7 +122,8 @@ def score_blocks(path, basis, *, z_units=None, block_size=1024):
     path : str or path-like
         Elevation raster readable by rasterio; band 1 is used.
     basis : Basis
-        A fitted basis, from this raster or any other.
+        A fitted basis, from this raster or any other. Its ``z_factor`` is applied
+        to the raster, as it was to the rasters it was fitted to.
     z_units : {None, "m", "ft", "us_ft"}
         Unit of the elevation values. See `fit_basis`.
     block_size : int
@@ -127,7 +136,7 @@ def score_blocks(path, basis, *, z_units=None, block_size=1024):
     scores : ndarray
         Shape ``(window.height, window.width, 3)``, dimensionless; NaN where invalid.
     """
-    for window, normals in normal_blocks(path, z_units=z_units, block_size=block_size):
+    for window, normals in normal_blocks(path, z_units=z_units, z_factor=basis.z_factor, block_size=block_size):
         yield window, transform(normals, basis)
 
 
@@ -158,7 +167,7 @@ def apply_basis(src_path, basis, out_dir, *, outputs=OUTPUTS, dtype="uint8", z_u
         Elevation raster readable by rasterio; band 1 is used.
     basis : Basis
         A basis from `fit_basis`, fitted to this DEM or to others (for products
-        that match an earlier delivery).
+        that match an earlier delivery). Its ``z_factor`` is applied to this DEM too.
     out_dir : str or path-like
         Output folder, created if missing.
     outputs : sequence of {"components", "rgb"}
@@ -219,7 +228,7 @@ def apply_basis(src_path, basis, out_dir, *, outputs=OUTPUTS, dtype="uint8", z_u
 
 
 def hillshade_pca(src_path, out_dir, *, azimuths=DEFAULT_AZIMUTHS, altitudes=DEFAULT_ALTITUDES, z_units=None,
-                  block_size=1024, sample_size=1_000_000, stretch=(1, 99), seed=0, outputs=OUTPUTS,
+                  z_factor=1.0, block_size=1024, sample_size=1_000_000, stretch=(1, 99), seed=0, outputs=OUTPUTS,
                   dtype="uint8"):
     """Fit a hillshade PCA to one DEM and write its products: `fit_basis`, then `apply_basis`.
 
@@ -232,7 +241,7 @@ def hillshade_pca(src_path, out_dir, *, azimuths=DEFAULT_AZIMUTHS, altitudes=DEF
         Elevation raster readable by rasterio; band 1 is used.
     out_dir : str or path-like
         Output folder, created if missing.
-    azimuths, altitudes, z_units, block_size, sample_size, stretch, seed
+    azimuths, altitudes, z_units, z_factor, block_size, sample_size, stretch, seed
         As for `fit_basis`.
     outputs, dtype
         As for `apply_basis`.
@@ -242,13 +251,14 @@ def hillshade_pca(src_path, out_dir, *, azimuths=DEFAULT_AZIMUTHS, altitudes=DEF
     dict of str to pathlib.Path
         As for `apply_basis`.
     """
-    basis = fit_basis(src_path, azimuths=azimuths, altitudes=altitudes, z_units=z_units, block_size=block_size,
-                      sample_size=sample_size, stretch=stretch, seed=seed)
+    basis = fit_basis(src_path, azimuths=azimuths, altitudes=altitudes, z_units=z_units, z_factor=z_factor,
+                      block_size=block_size, sample_size=sample_size, stretch=stretch, seed=seed)
     return apply_basis(src_path, basis, out_dir, outputs=outputs, dtype=dtype, z_units=z_units,
                        block_size=block_size)
 
 
-def hillshade(src_path, out_path, *, azimuth=315, altitude=45, z_units=None, block_size=1024, dtype="uint8"):
+def hillshade(src_path, out_path, *, azimuth=315, altitude=45, z_units=None, z_factor=1.0, block_size=1024,
+              dtype="uint8"):
     """Write a single hillshade of a DEM, using its real cell spacing and units.
 
     Parameters
@@ -263,6 +273,8 @@ def hillshade(src_path, out_path, *, azimuth=315, altitude=45, z_units=None, blo
         Sun altitude [degrees above the horizon].
     z_units : {None, "m", "ft", "us_ft"}
         Unit of the elevation values. See `fit_basis`.
+    z_factor : float
+        Vertical exaggeration, dimensionless. See `fit_basis`.
     block_size : int
         Block side [cells].
     dtype : {"uint8", "float32"}
@@ -276,8 +288,9 @@ def hillshade(src_path, out_path, *, azimuth=315, altitude=45, z_units=None, blo
     """
     if dtype not in ("uint8", "float32"):
         raise ValueError(f"dtype must be 'uint8' or 'float32', got {dtype!r}")
+    z_factor = check_z_factor(z_factor)  # fail before creating the output file
     with create_geotiff(out_path, src_path, dtype=dtype, nodata=0 if dtype == "uint8" else np.nan) as dst:
-        for window, normals in normal_blocks(src_path, z_units=z_units, block_size=block_size):
+        for window, normals in normal_blocks(src_path, z_units=z_units, z_factor=z_factor, block_size=block_size):
             shading = shade(normals, azimuth, altitude)
             dst.write(to_uint8(shading, 0, 1) if dtype == "uint8" else shading.astype(np.float32), 1, window=window)
     log.info("wrote %s", Path(out_path).name)
