@@ -98,3 +98,27 @@ def test_normal_blocks_equal_a_whole_read(tmp_path, crs, cell):
     for window, normals in normal_blocks(path, z_units=z_units, block_size=5):
         pieced[window.toslices()] = normals
     np.testing.assert_allclose(pieced, whole, rtol=0, atol=0 if crs == "EPSG:32613" else 1e-15)
+
+
+def test_z_factor_equals_scaling_the_values(tmp_path):
+    """z_factor=k gives the same normals as a raster with k times the values."""
+    z = hill()
+    scaled, _ = dem_normals(write_tif(tmp_path / "x3.tif", 3 * z))
+    factored, _ = dem_normals(write_tif(tmp_path / "x1.tif", z), z_factor=3)
+    np.testing.assert_allclose(factored, scaled, atol=1e-12)
+    # applied on top of the unit conversion: feet values, z_units="ft", z_factor=3
+    ft, _ = dem_normals(write_tif(tmp_path / "ft.tif", z / 0.3048), z_units="ft", z_factor=3)
+    np.testing.assert_allclose(ft, scaled, atol=1e-12)
+
+
+def test_negative_z_factor_flips_the_relief(tmp_path):
+    z = hill()
+    flipped, _ = dem_normals(write_tif(tmp_path / "neg.tif", -z))
+    factored, _ = dem_normals(write_tif(tmp_path / "z.tif", z), z_factor=-1)
+    np.testing.assert_allclose(factored, flipped, atol=1e-12)
+
+
+@pytest.mark.parametrize("z_factor", [0, np.nan, np.inf])
+def test_bad_z_factor_is_refused(tmp_path, z_factor):
+    with pytest.raises(ValueError, match="z_factor"):
+        dem_normals(write_tif(tmp_path / "z.tif", hill()), z_factor=z_factor)

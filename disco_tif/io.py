@@ -139,7 +139,15 @@ def block_windows(height, width, block_size, halo=1):
                    (slice(row - r0, row - r0 + rows), slice(col - c0, col - c0 + cols)))
 
 
-def read_elevation(path, *, z_units=None, window=None):
+def check_z_factor(z_factor):
+    """Return `z_factor` as a float, or raise ValueError if it is zero or not finite."""
+    z_factor = float(z_factor)
+    if not np.isfinite(z_factor) or z_factor == 0:
+        raise ValueError(f"z_factor must be a finite, nonzero number, got {z_factor!r}")
+    return z_factor
+
+
+def read_elevation(path, *, z_units=None, z_factor=1.0, window=None):
     """Read band 1 of a DEM as elevation in meters, with nodata as NaN.
 
     Nodata is taken from the raster: the profile's nodata value (a sentinel or NaN)
@@ -153,13 +161,18 @@ def read_elevation(path, *, z_units=None, window=None):
     z_units : {None, "m", "ft", "us_ft"}
         Unit of the elevation values. None means the projected CRS unit; required for
         a geographic CRS. See `z_to_meters`.
+    z_factor : float
+        Vertical exaggeration applied after the `z_units` conversion, dimensionless.
+        For a raster that is not an elevation (log10 resistivity, a magnetic grid),
+        it sets how many meters of relief one raster unit shades as. Negative flips
+        the relief, for values that grow downward such as depths.
     window : rasterio.windows.Window, optional
         Sub-window to read. None reads the whole raster.
 
     Returns
     -------
     z : ndarray
-        Elevation [m], float64, shape ``(rows, cols)``; NaN where nodata.
+        Elevation [m], float64, shape ``(rows, cols)``, times `z_factor`; NaN where nodata.
     dx_east : float or ndarray
         East ground distance per column step [m]; per row for a geographic CRS.
     dy_north : float
@@ -174,7 +187,8 @@ def read_elevation(path, *, z_units=None, window=None):
         profile = src.profile.copy()
     z = band.filled(np.nan).astype(np.float64) if np.ma.is_masked(band) else band.data.astype(np.float64)
     z[~np.isfinite(z)] = np.nan
-    z *= z_to_meters(crs, z_units)
+    # vertical unit to meters, then the exaggeration on top
+    z *= z_to_meters(crs, z_units) * check_z_factor(z_factor)
     dx_east, dy_north = ground_spacing(transform, crs, height=z.shape[0])
     profile.update(width=z.shape[1], height=z.shape[0], transform=transform)
     return z, dx_east, dy_north, profile

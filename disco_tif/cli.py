@@ -41,6 +41,9 @@ def _parser():
     fit.add_argument("--sample-size", type=int, default=1_000_000, help="cells sampled for the stretch")
     fit.add_argument("--stretch", type=float, nargs=2, default=(1, 99), metavar=("LOW", "HIGH"), help="stretch percentiles")
     fit.add_argument("--seed", type=int, default=0, help="seed of the stretch sample")
+    # apply-basis takes no --z-factor: it reuses the one stored in the basis
+    z_factor = argparse.ArgumentParser(add_help=False)
+    z_factor.add_argument("--z-factor", type=float, default=1.0, help="vertical exaggeration after --z-units; for a raster that is not an elevation, meters of relief per raster unit (default: %(default)s)")
 
     write = argparse.ArgumentParser(add_help=False)
     write.add_argument("--out-dir", type=Path, help="output folder (default: next to each DEM)")
@@ -51,11 +54,11 @@ def _parser():
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(required=True, metavar="command")
 
-    p = sub.add_parser("hspca", parents=[common, fit, write], help="fit and write the hillshade PCA of one DEM")
+    p = sub.add_parser("hspca", parents=[common, fit, z_factor, write], help="fit and write the hillshade PCA of one DEM")
     p.add_argument("dem", type=Path)
     p.set_defaults(run=_hspca)
 
-    p = sub.add_parser("fit-basis", parents=[common, fit], help="fit one basis to one or more DEMs, saved as JSON")
+    p = sub.add_parser("fit-basis", parents=[common, fit, z_factor], help="fit one basis to one or more DEMs, saved as JSON")
     p.add_argument("dems", type=Path, nargs="+")
     p.add_argument("-o", "--output", type=Path, required=True, help="basis JSON to write")
     p.add_argument("--allow-mixed-resolution", action="store_true", help="pool DEMs whose cell sizes differ by more than 2x")
@@ -66,7 +69,7 @@ def _parser():
     p.add_argument("dems", type=Path, nargs="+")
     p.set_defaults(run=_apply_basis)
 
-    p = sub.add_parser("hillshade", parents=[common], help="write a single hillshade")
+    p = sub.add_parser("hillshade", parents=[common, z_factor], help="write a single hillshade")
     p.add_argument("dem", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--azimuth", type=float, default=315, help="sun azimuth [degrees clockwise from north]")
@@ -78,7 +81,8 @@ def _parser():
 
 def _fit_options(args):
     """Keyword arguments shared by fit_basis and hillshade_pca."""
-    return dict(azimuths=args.azimuths, altitudes=args.altitudes, z_units=args.z_units, block_size=args.block_size,
+    return dict(azimuths=args.azimuths, altitudes=args.altitudes, z_units=args.z_units, z_factor=args.z_factor,
+                block_size=args.block_size,
                 sample_size=args.sample_size, stretch=tuple(args.stretch), seed=args.seed)
 
 
@@ -101,4 +105,4 @@ def _apply_basis(args):
 
 def _hillshade(args):
     hillshade(args.dem, args.output, azimuth=args.azimuth, altitude=args.altitude, z_units=args.z_units,
-              block_size=args.block_size, dtype=args.dtype)
+              z_factor=args.z_factor, block_size=args.block_size, dtype=args.dtype)

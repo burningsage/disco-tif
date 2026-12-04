@@ -213,3 +213,56 @@ def test_hillshade_follows_gdaldem_uint8_and_raw_float32(dem_path, tmp_path):
         assert dst.nodata == 0
     with rasterio.open(hillshade(dem_path, tmp_path / "hs32.tif", azimuth=300, altitude=40, dtype="float32")) as dst:
         np.testing.assert_allclose(dst.read(1), shading, rtol=1e-6)
+
+
+def test_z_factor_is_stored_in_the_basis_and_reused_by_apply(tmp_path):
+    """A basis fitted with z_factor=k equals one fitted to k times the values, and its products match."""
+    import rasterio
+
+    from disco_tif.hspca import apply_basis
+
+    z = synthetic_dem()
+    plain = write_tif(tmp_path / "plain.tif", z, nodata=-9999)
+    z3 = np.where(z == -9999, -9999, 3 * z).astype(np.float32)
+    tripled = write_tif(tmp_path / "tripled.tif", z3, nodata=-9999)
+    a = fit_basis(plain, z_factor=3)
+    b = fit_basis(tripled)
+    assert a.z_factor == 3.0 and b.z_factor == 1.0
+    np.testing.assert_allclose(a.weights, b.weights, atol=1e-6)  # float32 rounding of 3 * z
+    assert not np.allclose(a.weights, fit_basis(plain).weights, atol=1e-3)  # it does change the basis
+    pa = apply_basis(plain, a, tmp_path / "a", dtype="float32", outputs=("components",))
+    pb = apply_basis(tripled, b, tmp_path / "b", dtype="float32", outputs=("components",))
+    with rasterio.open(pa["c1"]) as da, rasterio.open(pb["c1"]) as db:
+        np.testing.assert_allclose(da.read(1), db.read(1), atol=1e-5)
+
+
+def test_basis_json_keeps_z_factor_and_reads_format_version_1(dem_path, tmp_path):
+    import json
+
+    from disco_tif.pca import Basis
+
+    path = fit_basis(dem_path, z_factor=2.5).save(tmp_path / "basis.json")
+    doc = json.loads(path.read_text())
+    assert doc["format_version"] == 2 and Basis.load(path).z_factor == 2.5
+    # a 0.1.x file: format version 1, no z_factor key
+    doc["format_version"] = 1
+    del doc["z_factor"]
+    old = tmp_path / "old.json"
+    old.write_text(json.dumps(doc))
+    assert Basis.load(old).z_factor == 1.0
+
+
+def test_hillshade_z_factor_and_bad_values(dem_path, tmp_path):
+    import rasterio
+
+    from disco_tif.hspca import hillshade
+    from disco_tif.shading import shade
+
+    shading = shade(dem_normals(dem_path, z_factor=4)[0], 315, 45)
+    with rasterio.open(hillshade(dem_path, tmp_path / "hs.tif", z_factor=4, dtype="float32")) as dst:
+        np.testing.assert_allclose(dst.read(1), shading, rtol=1e-6)
+    with pytest.raises(ValueError, match="z_factor"):
+        hillshade(dem_path, tmp_path / "bad.tif", z_factor=0)
+    with pytest.raises(ValueError, match="z_factor"):
+        fit_basis(dem_path, z_factor=0)
+    assert not (tmp_path / "bad.tif").exists()

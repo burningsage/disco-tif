@@ -73,6 +73,25 @@ disco-tif hspca mosaic.vrt
 
 Inputs whose cell sizes differ by more than a factor of 2 are refused, since slopes at different resolutions are not comparable. Pass `--allow-mixed-resolution` to override.
 
+## Rasters that are not elevations
+
+Any grid with one value per cell can be shaded: depth or elevation slices of a resistivity model, magnetic or gravity grids, even the components themselves. What the normals need is how many meters of relief one unit of the raster stands for, and for these rasters there is no natural answer, so set it with `--z-factor` (`z_factor=` in Python). It multiplies the values after the `--z-units` conversion, so on terrain it is plain vertical exaggeration.
+
+The value changes what the PCA finds, not just the contrast. Small values keep the shading linear in the gradient, so the components become derivatives along the dominant directions; large ones saturate the steep cells and leave mostly edges. A good start puts typical slopes near 30 degrees:
+
+```python
+import numpy as np
+import rasterio
+
+with rasterio.open("log10_resistivity_30m.tif") as src:
+    v = src.read(1, masked=True).filled(np.nan)
+    cell = src.res[0]  # meters, in a projected CRS
+gy, gx = np.gradient(v, cell)
+z_factor = np.tan(np.radians(30)) / np.nanmedian(np.hypot(gx, gy))
+```
+
+Take logs of resistivity first, so the factor is per decade. The factor is stored in the basis, and `apply-basis` reuses it. Gridding of flight-line data leaves stripes that shading amplifies, so check whether a component lines up with the flight lines before reading anything into it.
+
 ## How it works
 
 An unclipped hillshade is the dot product of the unit surface normal with the unit vector toward the sun. A stack of N hillshades is therefore the normals times an N-by-3 matrix of sun vectors, and its covariance has rank 3 at most, however many suns are used. Everything the PCA needs is the 3x3 covariance of the normals, and the component scores are a fixed linear combination of the normal's east, north and up parts.

@@ -42,7 +42,12 @@ SIGN_CONVENTION = (f"component 1 correlates positively with the hillshade at azi
 """The sign rule, as written into every basis JSON."""
 
 BASIS_FORMAT = "disco-tif hillshade PCA basis"
-BASIS_FORMAT_VERSION = 1
+BASIS_FORMAT_VERSION = 2
+"""Version 2 (disco-tif 0.2) adds ``z_factor``; version 1 files load with ``z_factor = 1``.
+
+The bump makes disco-tif 0.1 refuse a version 2 file, rather than apply it without the
+exaggeration it was fitted with.
+"""
 
 
 @dataclass
@@ -147,6 +152,10 @@ class Basis:
     inputs : tuple of dict
         One entry per fitted raster: ``name`` (file name), ``cell_size_m``
         (east, north [m]) and ``count`` (valid cells).
+    z_factor : float
+        Vertical exaggeration the basis was fitted with, dimensionless (see
+        `disco_tif.io.read_elevation`). `apply_basis` uses the same value, since
+        normals at another exaggeration would not match the basis.
     """
 
     mean: np.ndarray
@@ -159,6 +168,7 @@ class Basis:
     stretch_low: np.ndarray = None
     stretch_high: np.ndarray = None
     inputs: tuple = ()
+    z_factor: float = 1.0
 
     def save(self, path):
         """Write the basis to a JSON file.
@@ -180,7 +190,7 @@ class Basis:
         doc = {"format": BASIS_FORMAT, "format_version": BASIS_FORMAT_VERSION,
                "disco_tif_version": __version__, "sign_convention": SIGN_CONVENTION,
                "azimuths": list(self.azimuths), "altitudes": list(self.altitudes),
-               "mean": self.mean.tolist(), "weights": self.weights.tolist(),
+               "z_factor": self.z_factor, "mean": self.mean.tolist(), "weights": self.weights.tolist(),
                "eigenvalues": e.tolist(), "explained": self.explained.tolist(),
                "eigenvalue_ratios": [e[1] / e[0], e[2] / e[1]],
                "stretch_percentiles": None if self.stretch_percentiles is None else list(self.stretch_percentiles),
@@ -209,8 +219,9 @@ class Basis:
             If the file is not a disco-tif basis of a known format version.
         """
         doc = json.loads(Path(path).read_text())
-        if doc.get("format") != BASIS_FORMAT or doc.get("format_version") != BASIS_FORMAT_VERSION:
-            raise ValueError(f"{path} is not a disco-tif basis of format version {BASIS_FORMAT_VERSION}")
+        # read the current format and version 1 (0.1.x, which had no z_factor)
+        if doc.get("format") != BASIS_FORMAT or doc.get("format_version") not in (1, BASIS_FORMAT_VERSION):
+            raise ValueError(f"{path} is not a disco-tif basis of format version 1 to {BASIS_FORMAT_VERSION}")
 
         def array(key):
             return None if doc[key] is None else np.array(doc[key], dtype=float)
@@ -220,7 +231,8 @@ class Basis:
                    altitudes=tuple(doc["altitudes"]),
                    stretch_percentiles=None if doc["stretch_percentiles"] is None else tuple(doc["stretch_percentiles"]),
                    stretch_low=array("stretch_low"), stretch_high=array("stretch_high"),
-                   inputs=tuple(dict(i, cell_size_m=tuple(i["cell_size_m"])) for i in doc["inputs"]))
+                   inputs=tuple(dict(i, cell_size_m=tuple(i["cell_size_m"])) for i in doc["inputs"]),
+                   z_factor=float(doc.get("z_factor", 1.0)))
 
 
 def basis_from_moments(moments, azimuths=DEFAULT_AZIMUTHS, altitudes=DEFAULT_ALTITUDES):
