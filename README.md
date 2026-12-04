@@ -90,6 +90,7 @@ Other details:
 ## Prior art
 
 - Devereux, B. J., Amable, G. S. and Crow, P. (2008). Visualisation of LiDAR terrain models for archaeological feature detection. Antiquity 82(316), 470-479. PCA of many hillshades.
+- Finn, C. A., Zientek, M., Bloss, B. R., Parks, H. and Modroo, J. (2023). Electromagnetic and magnetic imaging of the Stillwater Complex, Montana, USA. Exploration Geophysics. [doi:10.1080/08123985.2023.2214166](https://doi.org/10.1080/08123985.2023.2214166). Hillshade PCA of airborne EM resistivity depth slices, used to map faults; the idea for disco-tif came from this project's use of hillshade PCA on 1 m lidar to find old landslides.
 - [Relief Visualization Toolbox](https://github.com/EarthObservation/RVT_py) and GRASS [r.shaded.pca](https://grass.osgeo.org/grass-stable/manuals/addons/r.shaded.pca.html) both compute hillshade PCA from an explicit stack of hillshades held in memory.
 
 ## History
