@@ -69,3 +69,11 @@ def test_z_factor_flag_reaches_the_basis_and_apply_basis_reuses_it(dems, tmp_pat
     from disco_tif import hillshade
     hillshade(dems[0], tmp_path / "hs_api.tif", z_factor=5)
     np.testing.assert_array_equal(_read(tmp_path / "hs_cli.tif"), _read(tmp_path / "hs_api.tif"))
+
+
+def test_slope_command(dems, tmp_path):
+    from disco_tif import slope
+
+    main(["slope", str(dems[0]), str(tmp_path / "cli.tif"), "--z-factor", "2"])
+    slope(dems[0], tmp_path / "api.tif", z_factor=2)
+    np.testing.assert_array_equal(_read(tmp_path / "cli.tif"), _read(tmp_path / "api.tif"))

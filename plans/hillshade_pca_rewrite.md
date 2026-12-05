@@ -69,7 +69,7 @@ disco_tif/
   io.py            # cell spacing from CRS, vertical units, reading to meters/NaN; later writers, basis JSON
   shading.py       # sun vectors and shading of normals (hillshade.py until Phase 4, renamed so the hillshade() function does not shadow it)
   hspca.py         # streamed fit_basis, apply_basis, hillshade_pca, hillshade on files
-  cli.py           # disco-tif hspca / fit-basis / apply-basis / hillshade
+  cli.py           # disco-tif hspca / fit-basis / apply-basis / hillshade / slope
 tests/
 pyproject.toml
 ```

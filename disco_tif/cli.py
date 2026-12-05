@@ -1,11 +1,11 @@
-"""Command line: ``disco-tif hspca | fit-basis | apply-basis | hillshade``."""
+"""Command line: ``disco-tif hspca | fit-basis | apply-basis | hillshade | slope``."""
 
 import argparse
 import logging
 from pathlib import Path
 
 from disco_tif import __version__
-from disco_tif.hspca import OUTPUTS, apply_basis, fit_basis, hillshade, hillshade_pca
+from disco_tif.hspca import OUTPUTS, apply_basis, fit_basis, hillshade, hillshade_pca, slope
 from disco_tif.io import Z_UNITS_TO_M
 from disco_tif.pca import DEFAULT_ALTITUDES, DEFAULT_AZIMUTHS, Basis
 
@@ -76,6 +76,11 @@ def _parser():
     p.add_argument("--altitude", type=float, default=45, help="sun altitude [degrees]")
     p.add_argument("--dtype", choices=("uint8", "float32"), default="uint8")
     p.set_defaults(run=_hillshade)
+
+    p = sub.add_parser("slope", parents=[common, z_factor], help="write the slope in degrees (float32)")
+    p.add_argument("dem", type=Path)
+    p.add_argument("output", type=Path)
+    p.set_defaults(run=_slope)
     return parser
 
 
@@ -106,3 +111,7 @@ def _apply_basis(args):
 def _hillshade(args):
     hillshade(args.dem, args.output, azimuth=args.azimuth, altitude=args.altitude, z_units=args.z_units,
               z_factor=args.z_factor, block_size=args.block_size, dtype=args.dtype)
+
+
+def _slope(args):
+    slope(args.dem, args.output, z_units=args.z_units, z_factor=args.z_factor, block_size=args.block_size)
