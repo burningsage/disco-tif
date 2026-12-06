@@ -45,6 +45,20 @@ The components are shading layers, so in a GIS they go where a hillshade would: 
 
 `disco-tif hillshade` writes the single hillshade for that kind of comparison.
 
+## Slope
+
+`disco-tif slope` writes the slope in degrees, from the same gradients. On a DTM that is the ordinary ground slope. Run it on PC1 written as raw scores (`--dtype float32`) and it gets closer to curvature: PC1 already behaves like a slope seen from one direction, so its own slope is high wherever the ground's slope changes sharply. The figure below shows both on the same crop. The slope of PC1 traces gully edges and scarps as thin lines, which the ground slope spreads over whole hillsides.
+
+```bash
+disco-tif slope dtm.tif dtm_slope.tif
+disco-tif hspca dtm.tif --dtype float32 --outputs components --out-dir float32/
+disco-tif slope float32/dtm_hspca_c1.tif pc1_slope.tif
+```
+
+<img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/hspca_slope.jpg" width="600" alt="Slope of the DTM, PC1, the slope of PC1, and the slope of PC1 draped over the DTM">
+
+*The same crop. Top: the slope of the DTM in degrees, and PC1 as raw scores. Bottom: the slope of PC1 (dark is steep), alone and at 50 % opacity over the DTM. PC1 scores have no unit, so for its slope the pattern matters, not the degrees.*
+
 ## Many tiles, one basis
 
 To give a set of tiles or survey blocks the same color scale, fit one basis to all of them and apply it to each:
