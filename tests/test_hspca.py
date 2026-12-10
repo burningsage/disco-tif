@@ -266,3 +266,36 @@ def test_hillshade_z_factor_and_bad_values(dem_path, tmp_path):
     with pytest.raises(ValueError, match="z_factor"):
         fit_basis(dem_path, z_factor=0)
     assert not (tmp_path / "bad.tif").exists()
+
+
+def test_slope_of_a_plane_and_nodata(tmp_path):
+    """A plane rising 0.1 m/m east and 0.2 m/m north has slope atan(hypot(0.1, 0.2)) everywhere."""
+    import rasterio
+
+    from disco_tif.hspca import slope
+
+    cell = 10.0
+    e, n = np.meshgrid(np.arange(30) * cell, np.arange(25)[::-1] * cell)
+    z = (0.1 * e + 0.2 * n).astype(np.float32)
+    z[10, 12] = -9999
+    path = write_tif(tmp_path / "plane.tif", z, cell=cell, nodata=-9999)
+    with rasterio.open(slope(path, tmp_path / "s.tif", block_size=8)) as dst:
+        s = dst.read(1)
+        assert dst.dtypes[0] == "float32" and np.isnan(dst.nodata)
+    valid = np.isfinite(s)
+    # the hole and its four direct neighbors (their central differences use it) are NaN; diagonals are not
+    np.testing.assert_array_equal(valid[9:12, 11:14], [[True, False, True], [False, False, False], [True, False, True]])
+    np.testing.assert_allclose(s[valid], np.degrees(np.arctan(np.hypot(0.1, 0.2))), rtol=1e-5)
+    # z_factor scales the gradient before the angle
+    with rasterio.open(slope(path, tmp_path / "s2.tif", z_factor=2)) as dst:
+        np.testing.assert_allclose(dst.read(1)[valid], np.degrees(np.arctan(2 * np.hypot(0.1, 0.2))), rtol=1e-5)
+
+
+def test_slope_matches_the_normals(dem_path, tmp_path):
+    import rasterio
+
+    from disco_tif.hspca import slope
+
+    up = dem_normals(dem_path)[0][..., 2]
+    with rasterio.open(slope(dem_path, tmp_path / "s.tif", block_size=64)) as dst:
+        np.testing.assert_allclose(dst.read(1), np.degrees(np.arccos(up)), rtol=1e-5, atol=1e-4)

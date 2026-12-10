@@ -297,6 +297,42 @@ def hillshade(src_path, out_path, *, azimuth=315, altitude=45, z_units=None, z_f
     return Path(out_path)
 
 
+def slope(src_path, out_path, *, z_units=None, z_factor=1.0, block_size=1024):
+    """Write the slope of a raster in degrees, using its real cell spacing and units.
+
+    Uses the same gradients as `hillshade` and the PCA, so geographic CRSs and feet
+    are handled the same way. On a component written with ``dtype="float32"`` this
+    is the slope-of-PC1 step of fault and edge mapping; component scores have no
+    unit, so `z_factor` sets the scale there and the low-slope pattern matters more
+    than the degrees themselves.
+
+    Parameters
+    ----------
+    src_path : str or path-like
+        Raster readable by rasterio; band 1 is used.
+    out_path : str or path-like
+        Output float32 GeoTIFF, overwritten if it exists; NaN for nodata.
+    z_units : {None, "m", "ft", "us_ft"}
+        Unit of the raster values. See `fit_basis`.
+    z_factor : float
+        Vertical exaggeration, dimensionless. See `fit_basis`.
+    block_size : int
+        Block side [cells].
+
+    Returns
+    -------
+    pathlib.Path
+    """
+    z_factor = check_z_factor(z_factor)  # fail before creating the output file
+    with create_geotiff(out_path, src_path, dtype="float32", nodata=np.nan) as dst:
+        for window, normals in normal_blocks(src_path, z_units=z_units, z_factor=z_factor, block_size=block_size):
+            # angle of the normal from vertical [degrees]; arctan2 keeps gentle slopes precise
+            horizontal = np.hypot(normals[..., 0], normals[..., 1])
+            dst.write(np.degrees(np.arctan2(horizontal, normals[..., 2])).astype(np.float32), 1, window=window)
+    log.info("wrote %s", Path(out_path).name)
+    return Path(out_path)
+
+
 _GOLDEN = 0x9E3779B97F4A7C15
 
 

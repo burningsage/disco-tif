@@ -45,6 +45,20 @@ The components are shading layers, so in a GIS they go where a hillshade would: 
 
 `disco-tif hillshade` writes the single hillshade for that kind of comparison.
 
+## Slope
+
+`disco-tif slope` writes the slope in degrees, from the same gradients. On a DTM that is the ordinary ground slope. Run it on PC1 written as raw scores (`--dtype float32`) and it gets closer to curvature: PC1 already behaves like a slope seen from one direction, so its own slope is high wherever the ground's slope changes sharply. The figure below shows both on the same crop. The slope of PC1 traces gully edges and scarps as thin lines, which the ground slope spreads over whole hillsides.
+
+```bash
+disco-tif slope dtm.tif dtm_slope.tif
+disco-tif hspca dtm.tif --dtype float32 --outputs components --out-dir float32/
+disco-tif slope float32/dtm_hspca_c1.tif pc1_slope.tif
+```
+
+<img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/hspca_slope.jpg" width="600" alt="Slope of the DTM, PC1, the slope of PC1, and the slope of PC1 draped over the DTM">
+
+*The same crop. Top: the slope of the DTM in degrees, and PC1 as raw scores. Bottom: the slope of PC1 (dark is steep), alone and at 50 % opacity over the DTM. PC1 scores have no unit, so for its slope the pattern matters, not the degrees.*
+
 ## Many tiles, one basis
 
 To give a set of tiles or survey blocks the same color scale, fit one basis to all of them and apply it to each:
@@ -92,6 +106,13 @@ z_factor = np.tan(np.radians(30)) / np.nanmedian(np.hypot(gx, gy))
 
 Take logs of resistivity first, so the factor is per decade. The factor is stored in the basis, and `apply-basis` reuses it. Gridding of flight-line data leaves stripes that shading amplifies, so check whether a component lines up with the flight lines before reading anything into it.
 
+`disco-tif slope` writes the slope in degrees with the same gradients and `--z-factor`. Run on a component written with `--dtype float32`, it gives the slope-of-PC1 step used to map edges and faults in resistivity slices (Finn et al. 2023, below): low slope marks the ridges and troughs of the component. Component scores have no unit, so there the pattern matters more than the degrees.
+
+```bash
+disco-tif hspca log10_res_slice.tif --z-factor 50 --dtype float32 --outputs components
+disco-tif slope log10_res_slice_hspca_c1.tif pc1_slope.tif
+```
+
 ## How it works
 
 An unclipped hillshade is the dot product of the unit surface normal with the unit vector toward the sun. A stack of N hillshades is therefore the normals times an N-by-3 matrix of sun vectors, and its covariance has rank 3 at most, however many suns are used. Everything the PCA needs is the 3x3 covariance of the normals, and the component scores are a fixed linear combination of the normal's east, north and up parts.
@@ -104,7 +125,7 @@ Other details:
 - Components have a fixed sign: PC1 correlates positively with the hillshade at azimuth 315 and altitude 45, so it reads like a normal hillshade, and PC2 and PC3 have their largest weight positive. Reruns and different tiles give the same signs.
 - The uint8 products stretch each component between its 1st and 99th percentiles to values 1-255, with 0 as nodata. `--dtype float32` writes the raw scores with NaN as nodata instead.
 - When PC1 and PC2 explain nearly the same variance, which happens with evenly spaced suns on terrain without a dominant grain, their order and orientation are arbitrary. disco-tif logs a warning and records the eigenvalue ratios in the basis JSON.
-- `disco-tif hillshade` writes a single hillshade with the same real-spacing gradients.
+- `disco-tif hillshade` writes a single hillshade, and `disco-tif slope` the slope in degrees, with the same real-spacing gradients.
 
 ## Prior art
 
