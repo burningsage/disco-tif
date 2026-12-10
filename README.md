@@ -99,12 +99,12 @@ import rasterio
 
 with rasterio.open("log10_resistivity_30m.tif") as src:
     v = src.read(1, masked=True).filled(np.nan)
-    cell = src.res[0]  # meters, in a projected CRS
+    cell = src.res[0]  # CRS units (feet on a State Plane feet CRS)
 gy, gx = np.gradient(v, cell)
 z_factor = np.tan(np.radians(30)) / np.nanmedian(np.hypot(gx, gy))
 ```
 
-Take logs of resistivity first, so the factor is per decade. The factor is stored in the basis, and `apply-basis` reuses it. Gridding of flight-line data leaves stripes that shading amplifies, so check whether a component lines up with the flight lines before reading anything into it.
+Take logs of resistivity first, so the factor is per decade. Measure the gradient in the CRS unit and leave `--z-units` unset, so the factor and the unit conversion agree; on a feet CRS, a factor measured in feet but run with `--z-units m` shades 3.3 times too steep. The factor is stored in the basis, and `apply-basis` reuses it. Gridding of flight-line data leaves stripes that shading amplifies, so check whether a component lines up with the flight lines before reading anything into it.
 
 `disco-tif slope` writes the slope in degrees with the same gradients and `--z-factor`. Run on a component written with `--dtype float32`, it gives the slope-of-PC1 step used to map edges and faults in resistivity slices (Finn et al. 2023, below): low slope marks the ridges and troughs of the component. Component scores have no unit, so there the pattern matters more than the degrees.
 
