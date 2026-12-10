@@ -104,7 +104,25 @@ gy, gx = np.gradient(v, cell)
 z_factor = np.tan(np.radians(30)) / np.nanmedian(np.hypot(gx, gy))
 ```
 
-Take logs of resistivity first, so the factor is per decade. Measure the gradient in the CRS unit and leave `--z-units` unset, so the factor and the unit conversion agree; on a feet CRS, a factor measured in feet but run with `--z-units m` shades 3.3 times too steep. The factor is stored in the basis, and `apply-basis` reuses it. Gridding of flight-line data leaves stripes that shading amplifies, so check whether a component lines up with the flight lines before reading anything into it.
+Take logs of resistivity first, so the factor is per decade. Measure the gradient in the CRS unit and leave `--z-units` unset, so the factor and the unit conversion agree; on a feet CRS, a factor measured in feet but run with `--z-units m` shades 3.3 times too steep. The factor is stored in the basis, and `apply-basis` reuses it.
+
+The [synthetic resistivity notebook](https://github.com/burningsage/disco-tif/blob/master/example_notebooks/synthetic_resistivity_example.ipynb) runs this on a made-up depth slice whose features are known: a smooth background near 40 ohm.m, a broad conductive basin, a sinuous resistive channel and a fault. The figure below shows the products at the suggested factor. The channel and the fault are sharp in all of them. The basin is a large change but a gentle one, so the slope of the slice rings it and nothing draws it as a line.
+
+<img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/hspca_resistivity.jpg" width="700" alt="A synthetic resistivity slice with its hillshade, PCA composite, slope, PC1, PC2 and the slope of PC1">
+
+*A synthetic log10 resistivity slice, 200 x 200 cells of 100 m, shaded with the suggested z_factor. Top: the slice, one hillshade, the RGB of PC1-PC3, and the slope of the slice. Bottom: PC1, PC2, and the slope of PC1 (dark is steep), alone and at 50 % opacity over the slice.*
+
+The next figure compares PC1 and the slope of PC1 at a tenth of the suggested factor, at it, and at ten times it. At a tenth, PC1 is close to a derivative of the slice and its slope marks the channel and the fault most cleanly. At ten times, PC1 saturates into light and dark patches, and its slope traces their edges, most of them in the background. For edge mapping alone, a factor below the suggested one can be the better choice.
+
+<img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/hspca_z_factor.jpg" width="600" alt="PC1 and the slope of PC1 at 0.1, 1 and 10 times the suggested z_factor">
+
+*PC1 (top) and the slope of PC1 (bottom) of the same slice at 0.1, 1 and 10 times the suggested z_factor.*
+
+Gridding of flight-line data leaves a small level difference between neighboring lines, and shading amplifies it. In the last figure the same slice has a level error of 0.02 decades on each east-west flight line, about 5 % in resistivity. It is faint in the colors but takes over PC1 and its slope. Check whether a component lines up with the flight lines before reading anything into it, and level or filter the slice first where it does.
+
+<img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/hspca_stripes.jpg" width="600" alt="The slice with and without flight-line stripes, with PC1 and the slope of PC1 for each">
+
+*The slice without (top) and with (bottom) a 0.02 decade level error per flight line, flown east-west every 4 cells, with PC1 and the slope of PC1 of each at the same z_factor.*
 
 `disco-tif slope` writes the slope in degrees with the same gradients and `--z-factor`. Run on a component written with `--dtype float32`, it gives the slope-of-PC1 step used to map edges and faults in resistivity slices (Finn et al. 2023, below): low slope marks the ridges and troughs of the component. Component scores have no unit, so there the pattern matters more than the degrees.
 

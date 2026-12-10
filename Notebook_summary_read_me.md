@@ -1,5 +1,5 @@
 # disco-tif notebooks
-<!-- auto-generated 2026-11-16, updated 2026-12-05 -->
+<!-- auto-generated 2026-11-16, updated 2026-12-11 -->
 
 The two 0.0.x notebooks (`process_tiff_from_functions.ipynb`, `streamlined_example_usage.ipynb`) were removed in Phase 6 (burningsage/disco-tif#7) along with the API they drove. They remain in the history and in the `release-0.0.3` tag, and run only against `disco-tif<0.1`.
 
@@ -20,3 +20,31 @@ The two 0.0.x notebooks (`process_tiff_from_functions.ipynb`, `streamlined_examp
 - **GeoWrangler Match:** None; GeoWrangler's `raster_processing_notebooks/process_tiff_from_functions.ipynb` is an edited copy of the removed 0.0.x notebook and gets moved to this API after the 0.1.0 release
 - **Customizations vs. GeoWrangler:** Not applicable
 - **GeoWrangler Upstream Notes:** None. The direction is the reverse: GeoWrangler will depend on disco-tif 0.1.
+
+---
+
+### `example_notebooks/synthetic_resistivity_example.ipynb`
+- **Role:** visualization
+- **Purpose:** Worked example of `z_factor` and `slope` on a raster that is not an elevation. Builds a seeded synthetic log10-resistivity depth slice with `synthetic_slice.py` (smooth background, conductive basin, resistive channel, fault), and a copy with flight-line level errors. Picks `z_factor` with the README recipe (median slope at 30 degrees), fits and applies a basis, writes a hillshade, the slope of the slice, float32 PC1 and the slope of PC1, and plots three README figures: the products at the suggested factor, PC1 and its slope at 0.1x / 1x / 10x that factor, and the slice with and without flight-line stripes. Runs in seconds and downloads nothing.
+- **Key Imports:** `pathlib`, `matplotlib`, `numpy`, `rasterio`, `disco_tif`, `synthetic_slice`
+- **Configurable Parameters:** `N_CELLS`, `CELL`, `CRS`, `SEED`, `NOISE` and `NOISE_CELLS` (inversion-like noise), `STRIPE` and `LINE_SPACING` (flight-line level errors), `AZIMUTHS`, `ALTITUDES`, `SUN`, `TARGET_SLOPE`, `SWEEP` (multiples of the suggested z_factor), `RHO_RANGE`, `SLOPE_STRETCH`, `OVERLAY_ALPHA`
+- **Data I/O:**
+  - In: none; the slice is generated
+  - Out: `../example_data/synthetic_resistivity/` (git-ignored): `slice_log10.tif` and `slice_striped_log10.tif` (float32, log10 ohm.m, EPSG:32613), the hillshade and slope of the slice, a folder per run (`suggested/`, `z_factor_<m>x/`, `striped/`) with the uint8 products, `float32/` components and `pc1_slope.tif`, and `hspca_resistivity.png`, `hspca_z_factor.png`, `hspca_stripes.png`
+- **Known Input Formats:** not applicable (generated input)
+- **Environment:** a scratch Python 3.12 venv (numpy 2.5.5, rasterio 1.5.2, matplotlib 3.11.2), disco-tif 0.1.1 editable plus the unreleased 0.2.0 changes on master; last run 2026-12-11 (scratch copy writing to a scratch folder)
+- **TODOs / FIXMEs:** None found
+- **Proposed Rename:** None
+
+### `example_notebooks/synthetic_slice.py`
+- **Role:** utility
+- **Purpose:** Helper module for the synthetic resistivity notebook: `synthetic_slice` builds the seeded log10-resistivity slice (smooth FFT-filtered noise, optional east-west flight-line level errors), `write_slice` writes it as a float32 GeoTIFF with NaN nodata, and `suggested_z_factor` is the README recipe (the factor that puts the median slope at a target angle, gradient per CRS unit).
+- **Key Imports:** `numpy`, `rasterio`
+- **Configurable Parameters:** function keywords only (`n_cells`, `noise`, `noise_cells`, `stripe`, `line_spacing`, `seed`; `cell`, `crs`, `origin`; `slope`)
+- **Data I/O:**
+  - In: none, or a raster path for `suggested_z_factor`
+  - Out: the GeoTIFF `write_slice` is given
+- **Known Input Formats:** GeoTIFF (anything rasterio opens, for `suggested_z_factor`)
+- **Environment:** same as the notebook above
+- **TODOs / FIXMEs:** None found
+- **Proposed Rename:** None
