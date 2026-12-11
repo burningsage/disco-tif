@@ -1,5 +1,9 @@
 # disco-tif
 
+<p align="center"><img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/disco_tif_banner.gif" width="720" alt="Pixel art: planet Earth in sunglasses and headphones at the decks under a disco ball, spinning two square raster tiles"></p>
+
+*The records are disco-tif output: hillshade PCA composites of a synthetic DEM and of the synthetic resistivity slice from the second example. Drawn by [`docs/art/make_art.py`](https://github.com/burningsage/disco-tif/blob/master/docs/art/make_art.py).*
+
 Principal-component hillshades for digital elevation models, at any raster size.
 
 <img src="https://raw.githubusercontent.com/burningsage/disco-tif/master/docs/images/hspca_example.jpg" width="500" alt="A 1 m LiDAR DTM, its three hillshade principal components and their RGB composite">
