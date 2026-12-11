@@ -137,7 +137,7 @@ def text_width(s):
 def background(img, beat, floor_y):
     """Club wall gradient and a dance floor whose tiles change color on each beat."""
     h = img.shape[0]
-    t = np.linspace(0, 1, h)[:, None, None]
+    t = np.floor(np.linspace(0, 1, h, endpoint=False) * 8)[:, None, None] / 7  # 8 flat bands, no GIF banding
     img[:] = BG_TOP * (1 - t) + BG_BOT * t
     if floor_y is None:
         return
@@ -426,16 +426,20 @@ def upscale(img, k):
     return np.clip(img, 0, 255).astype(np.uint8).repeat(k, axis=0).repeat(k, axis=1)
 
 
-def save_gif(frames, path, ms):
-    """Save frames as a looping GIF with one shared palette, so colors do not flicker."""
+def save_gif(frames, path, ms, colors=128):
+    """Save frames as a looping GIF with one shared palette, so colors do not flicker.
+
+    Max-coverage keeps rare colors (whites, the grin) that median cut merges away, and 128 colors
+    keeps the 1280x640 social card under GitHub's 1 MB limit.
+    """
     strip = Image.fromarray(np.concatenate(frames, axis=0))
-    pal = strip.quantize(colors=255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = strip.quantize(colors=colors, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
     imgs = [Image.fromarray(f).quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
-    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=ms, loop=0, optimize=False, disposal=1)
+    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=ms, loop=0, disposal=1)
 
 
 def main(out_dir):
-    """Write the banner (PNG and GIF), the social preview and the logo."""
+    """Write the banner and the social preview (each as PNG and GIF), and the logo."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     tl, tr = textures()
@@ -445,7 +449,9 @@ def main(out_dir):
     Image.fromarray(frames[0]).save(out / "disco_tif_banner.png")
     save_gif(frames, out / "disco_tif_banner.gif", 60)
     social = dict(WIDE, speakers=[(3, 14), (-3, 14)], booth_x=24)
-    Image.fromarray(upscale(scene(160, 80, 0, n, tl, tr, layout=social), 8)).save(out / "disco_tif_social.png")
+    frames = [upscale(scene(160, 80, f, n, tl, tr, layout=social), 8) for f in range(n)]
+    Image.fromarray(frames[0]).save(out / "disco_tif_social.png")
+    save_gif(frames, out / "disco_tif_social.gif", 60)  # GitHub takes a GIF under 1 MB
     Image.fromarray(upscale(scene(64, 64, 0, n, tl, tr, layout=LOGO), 8)).save(out / "disco_tif_logo.png")
 
 
