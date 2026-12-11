@@ -1,6 +1,6 @@
 # History
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-11)
 
 * `z_factor` (`--z-factor`) for vertical exaggeration, and for shading rasters that are not elevations, such as resistivity depth slices. It is stored in the basis and reused by `apply_basis`.
 * `slope` (`disco-tif slope`) writes the slope in degrees, float32 with NaN nodata, using the same gradients, units and `z_factor` as the hillshades. On a float32 component it gives the slope-of-PC1 edge map.
