@@ -5,6 +5,7 @@
 * `z_factor` (`--z-factor`) for vertical exaggeration, and for shading rasters that are not elevations, such as resistivity depth slices. It is stored in the basis and reused by `apply_basis`.
 * `slope` (`disco-tif slope`) writes the slope in degrees, float32 with NaN nodata, using the same gradients, units and `z_factor` as the hillshades. On a float32 component it gives the slope-of-PC1 edge map.
 * README and example notebook: a slope figure (slope of the DTM and of PC1).
+* A second example notebook on a synthetic resistivity slice, with README figures for picking `z_factor`, comparing factors, and the effect of flight-line stripes. It needs only numpy, rasterio and matplotlib, and downloads nothing.
 * Basis JSON format version 2 adds `z_factor`. Version 1 files still load, with `z_factor = 1`; disco-tif 0.1 refuses version 2 files.
 
 ## 0.1.1 (2026-12-02)

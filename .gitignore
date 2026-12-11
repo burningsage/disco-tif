@@ -13,3 +13,4 @@ build/
 .venv/
 .DS_Store
 example_data/USGS_LiDAR/
+example_data/synthetic_resistivity/
