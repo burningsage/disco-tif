@@ -17,9 +17,6 @@ The two 0.0.x notebooks (`process_tiff_from_functions.ipynb`, `streamlined_examp
 - **Environment:** a scratch Python 3.12 venv (numpy 2.5.5, rasterio 1.5.2, matplotlib), disco-tif 0.1.1 editable plus the unreleased z_factor and slope changes; last run 2026-12-05 (scratch copy writing to a scratch folder)
 - **TODOs / FIXMEs:** None found
 - **Proposed Rename:** None
-- **GeoWrangler Match:** None; GeoWrangler's `raster_processing_notebooks/process_tiff_from_functions.ipynb` is an edited copy of the removed 0.0.x notebook and gets moved to this API after the 0.1.0 release
-- **Customizations vs. GeoWrangler:** Not applicable
-- **GeoWrangler Upstream Notes:** None. The direction is the reverse: GeoWrangler will depend on disco-tif 0.1.
 
 ---
 
