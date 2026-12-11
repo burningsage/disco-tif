@@ -20,7 +20,7 @@
 * New README and one example notebook on two public USGS 3DEP LiDAR tiles. Releases publish to PyPI from GitHub Actions on a version tag.
 * Packaging moves from setup.py to pyproject.toml. Dependencies drop to numpy and rasterio; earthpy, pandas, seaborn and scikit-learn are no longer required.
 * Breaking: the 0.0.x functions are removed. Pin `disco-tif<0.1` to keep them.
-* Breaking: colorizing, the color LUT files, the MapServer mapfile writers and the plotting helpers are gone with no replacement. Style files for log colormaps in QGIS and ArcGIS can be written with GeoWrangler.
+* Breaking: colorizing, the color LUT files, the MapServer mapfile writers and the plotting helpers are gone with no replacement.
 
 ## 0.0.3 (2024-05-14)
 

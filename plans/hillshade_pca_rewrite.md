@@ -4,7 +4,7 @@ Drafted 2026-11-16. Status: decisions settled 2026-11-16 (see the end), Phase 0 
 
 ## Goal
 
-Turn disco-tif into a small, tested, pip-installable library whose main job is the hillshade PCA, and make it work on rasters of any size, any resolution and any CRS. Rasters split into tiles should produce matching results across the seams. Release it from the burningsage fork as 0.1.0 on the existing `disco-tif` PyPI project. GeoWrangler then depends on it and wraps it as one pipeline step.
+Turn disco-tif into a small, tested, pip-installable library whose main job is the hillshade PCA, and make it work on rasters of any size, any resolution and any CRS. Rasters split into tiles should produce matching results across the seams. Release it from the burningsage fork as 0.1.0 on the existing `disco-tif` PyPI project, so other tools can depend on it and wrap it as a pipeline step.
 
 ## What we know going in
 
@@ -55,7 +55,7 @@ Consequences:
 ### Not in v1
 
 - Clipped and shadowed hillshades.
-- A YAML pipeline runner inside disco-tif. The library stays as plain functions, and GeoWrangler owns the pipeline step.
+- A YAML pipeline runner inside disco-tif. The library stays as plain functions, and the pipelines that use it own their steps.
 
 ## Design
 
@@ -178,17 +178,16 @@ Each phase is one GitHub issue on the fork.
 
 - Delete `process_sb_tiff`, `look_up_tables`, `hillshades_pca`, `geotiff_plotting` and `write_mapfile`, and the unused `[plot]` extra. Colorizing is dropped rather than rewritten (decision 2).
 
-### Phase 6: docs, release and GeoWrangler
+### Phase 6: docs and release
 
 - README rewrite covering what it does, the prior art, the 3x3 result, a quick start, and the CLI. Move the README images into the repo, because they are currently hosted on EMerald's GitHub attachments.
 - One example notebook as a thin driver: a config cell, a `hillshade_pca` call, then figures.
 - Tag 0.1.0 and publish to PyPI through trusted publishing from GitHub Actions. You set up the trusted publisher on pypi.org.
-- GeoWrangler: add `disco-tif>=0.1` to its dependencies, add a hillshade-PCA pipeline step, and update `raster_processing_notebooks/process_tiff_from_functions.ipynb` and its summary entry. Its hard-coded project `.flt` filename moves to the config cell. Correct `docs/function_library.md`, which calls disco_tif "not publicly available".
 
 ## Decisions (2026-11-16)
 
 1. **Old API: break it.** 0.1.0 removes `build_hillshade`, `MakeHillShadePCA`, `make_rgba_tiff_from_single_Band` and the rest, with no deprecated wrappers. pypistats shows about 110 downloads in the 180 days from 2026-05-18, likely mostly bots and mirrors. A GitHub code search finds no public code importing `disco_tif` outside the burningsage and EMerald repos. 0.0.3 stays on PyPI for anyone who pins it.
-2. **Colorize: drop it** (revised 2026-11-25; first decided as keep). The paletted uint8 writer is standard GDAL, the pseudo-hist-norm breaks bake in a stretch that QGIS and ArcGIS do live and that no legend can read, and the mapfile and LUT outputs only served the old map server. Log colormaps for resistivity grids and voxel slices are a GeoWrangler job: its `gw_symbology` writes QGIS and ArcGIS style files with log-spaced stops. disco-tif stays a DEM shading package.
+2. **Colorize: drop it** (revised 2026-11-25; first decided as keep). The paletted uint8 writer is standard GDAL, the pseudo-hist-norm breaks bake in a stretch that QGIS and ArcGIS do live and that no legend can read, and the mapfile and LUT outputs only served the old map server. Log colormaps for resistivity grids and voxel slices belong in a styling tool that writes QGIS and ArcGIS style files with log-spaced stops. disco-tif stays a DEM shading package.
 3. **Palettes: drop the EMerald palette**, together with colorizing.
 4. **Mixed resolutions: refuse unless allowed.** `fit_basis` raises an error when input cell sizes differ by more than 2x, unless `allow_mixed_resolution=True`.
 5. **Clipped or shadowed hillshades: not in v1.** If they are wanted later, the route is to fit on explicit hillshades from a pixel sample, then transform block by block. That is approximate, unlike the 3x3 route.
