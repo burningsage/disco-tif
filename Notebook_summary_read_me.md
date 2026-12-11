@@ -45,3 +45,18 @@ The two 0.0.x notebooks (`process_tiff_from_functions.ipynb`, `streamlined_examp
 - **Environment:** same as the notebook above
 - **TODOs / FIXMEs:** None found
 - **Proposed Rename:** None
+
+---
+
+### `docs/art/make_art.py`
+- **Role:** visualization
+- **Purpose:** Draws the project's pixel art: planet Earth in sunglasses and headphones at a DJ booth under a disco ball, spinning two square raster tiles. The tiles are real disco-tif output, hillshade PCA RGB composites of a synthetic DEM and of `synthetic_slice`, block-averaged to 8 x 8 cells. Everything is drawn on a small canvas with numpy and scaled up with nearest-neighbor. Writes a 64-frame looping banner GIF (60 ms a frame; the planet turns once, the tiles twice), its first frame as a PNG, a 1280x640 GitHub social card and a 512x512 logo. Runs in about a second.
+- **Key Imports:** `numpy`, `rasterio`, `PIL` (Pillow), `disco_tif`, `synthetic_slice`
+- **Configurable Parameters:** the `WIDE` and `LOGO` layout dicts (planet radius and position, booth, deck and mixer geometry, disco ball, booth label), `PARTY` and the other palette constants, `LAND_ROWS` (the 32 x 16 world map), frame count and frame time in `main`
+- **Data I/O:**
+  - In: none; the DEM and the slice are generated
+  - Out: `docs/images/` by default, or the folder given as the first argument: `disco_tif_banner.gif`, `disco_tif_banner.png`, `disco_tif_social.png`, `disco_tif_logo.png`
+- **Known Input Formats:** not applicable (generated input)
+- **Environment:** a scratch Python 3.12 venv (numpy 2.5.5, rasterio 1.5.2, Pillow 13.0.0), disco-tif editable at the 0.2.0 changes on master; last run 2026-12-11, writing to a scratch folder and to `docs/images/`
+- **TODOs / FIXMEs:** None found
+- **Proposed Rename:** None
