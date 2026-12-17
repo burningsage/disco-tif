@@ -1,5 +1,5 @@
 # disco-tif notebooks
-<!-- auto-generated 2026-11-16, updated 2026-12-11 -->
+<!-- auto-generated 2026-11-16, updated 2026-12-17 -->
 
 The two 0.0.x notebooks (`process_tiff_from_functions.ipynb`, `streamlined_example_usage.ipynb`) were removed in Phase 6 (burningsage/disco-tif#7) along with the API they drove. They remain in the history and in the `release-0.0.3` tag, and run only against `disco-tif<0.1`.
 
@@ -7,7 +7,7 @@ The two 0.0.x notebooks (`process_tiff_from_functions.ipynb`, `streamlined_examp
 
 ### `example_notebooks/hillshade_pca_example.ipynb`
 - **Role:** visualization
-- **Purpose:** Thin driver for the 0.1.0 API. Downloads two adjacent 1 m USGS 3DEP LiDAR tiles if they are missing, fits one hillshade PCA basis to both with `fit_basis`, writes each tile's component, RGB and basis-JSON products with `apply_basis` and the single hillshades in `HILLSHADES` with `hillshade`, and plots two figures of a crop: a 7x3 grid with the DTM on top, the three components in the middle row and the RGB composite below, a 2x2 grid with a hillshade and each component draped over the DTM, and a 2x2 slope figure (slope of the DTM, PC1 as float32 scores, the slope of PC1 alone and draped over the DTM) from `slope` on the view tile. All three figures are README images. It ends with the GDAL VRT recipe for seamless products across tiles.
+- **Purpose:** Thin driver for the 0.1.0 API. Downloads two adjacent 1 m USGS 3DEP LiDAR tiles if they are missing, fits one hillshade PCA basis to both with `fit_basis`, writes each tile's component, RGB and basis-JSON products with `apply_basis` and the single hillshades in `HILLSHADES` with `hillshade`, and plots two figures of a crop: a 7x3 grid with the DTM on top, the three components in the middle row and the RGB composite below, a 2x2 grid with a hillshade and each component draped over the DTM, and a 2x2 slope figure (slope of the DTM, PC1 as float32 scores, the slope of PC1 alone and draped over the DTM) from `slope` on the view tile. All three figures are README images. It ends with the `disco-tif vrt` recipe (`build_vrt`, 0.3.0) for seamless products across tiles; that cell is text only.
 - **Key Imports:** `pathlib`, `urllib.request`, `matplotlib`, `numpy`, `rasterio`, `disco_tif`
 - **Configurable Parameters:** `TILES` (local name to source URL), `AZIMUTHS`, `ALTITUDES`, `HILLSHADES` (single hillshades as azimuth/altitude pairs), `Z_UNITS`, `VIEW_TILE`, `VIEW` (figure crop in cells), `OVERLAY_ALPHA`, `SLOPE_STRETCH` (percentile that tops each slope color scale)
 - **Data I/O:**

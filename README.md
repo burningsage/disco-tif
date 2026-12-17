@@ -82,12 +82,14 @@ for dem in ["tile_1.tif", "tile_2.tif"]:
 
 The basis is exactly the one you would get from a mosaic of all the inputs, without building the mosaic. The basis JSON records the sun angles, the eigenvalues, the stretch and the inputs, so the same basis can be applied to new tiles later.
 
-One caveat: tiles cut from one DEM have no neighbor across their shared edge, so the cells on either side of a seam get one-sided gradients and differ slightly from a whole read. For one seamless product, run on a GDAL VRT of the tiles, which disco-tif reads block by block like any other raster:
+One caveat: tiles cut from one DEM have no neighbor across their shared edge, so the cells on either side of a seam get one-sided gradients and differ slightly from a whole read. For one seamless product, run on a VRT of the tiles. A VRT is a small XML file that points at the tiles without copying them, and disco-tif reads it block by block like any other raster, so the blocks that cross a seam see both sides:
 
 ```bash
-gdalbuildvrt mosaic.vrt tile_*.tif
+disco-tif vrt mosaic.vrt tile_*.tif
 disco-tif hspca mosaic.vrt
 ```
+
+or `disco_tif.build_vrt(tiles, "mosaic.vrt")` in Python. It writes the same file as GDAL's `gdalbuildvrt`, which a pip install of rasterio does not include. The tiles must share one grid (CRS, cell size, bands, data type, and corners a whole number of cells apart); anything else is refused with the name of the tile, so reproject or resample those first. Where tiles overlap, the later one wins except where it is nodata.
 
 Inputs whose cell sizes differ by more than a factor of 2 are refused, since slopes at different resolutions are not comparable. Pass `--allow-mixed-resolution` to override.
 
@@ -148,6 +150,7 @@ Other details:
 - The uint8 products stretch each component between its 1st and 99th percentiles to values 1-255, with 0 as nodata. `--dtype float32` writes the raw scores with NaN as nodata instead.
 - When PC1 and PC2 explain nearly the same variance, which happens with evenly spaced suns on terrain without a dominant grain, their order and orientation are arbitrary. disco-tif logs a warning and records the eigenvalue ratios in the basis JSON.
 - `disco-tif hillshade` writes a single hillshade, and `disco-tif slope` the slope in degrees, with the same real-spacing gradients.
+- `disco-tif vrt` writes a VRT mosaic of tiles on one grid, so tiled DEMs give seamless products.
 
 ## Prior art
 
