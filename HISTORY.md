@@ -1,5 +1,9 @@
 # History
 
+## 0.3.0 (unreleased)
+
+* `build_vrt` (`disco-tif vrt`) writes a VRT mosaic of tiles on one grid, the same file `gdalbuildvrt` writes, without needing the GDAL command line tools. Run on the VRT, tiles cut from one DEM give products with no seams. Tiles off the grid are refused by name. Closes the seams issue (#8).
+
 ## 0.2.0 (2026-12-11)
 
 * `z_factor` (`--z-factor`) for vertical exaggeration, and for shading rasters that are not elevations, such as resistivity depth slices. It is stored in the basis and reused by `apply_basis`.
