@@ -1,4 +1,4 @@
-"""Command line: ``disco-tif hspca | fit-basis | apply-basis | hillshade | slope``."""
+"""Command line: ``disco-tif hspca | fit-basis | apply-basis | hillshade | slope | vrt``."""
 
 import argparse
 import logging
@@ -7,6 +7,7 @@ from pathlib import Path
 from disco_tif import __version__
 from disco_tif.hspca import OUTPUTS, apply_basis, fit_basis, hillshade, hillshade_pca, slope
 from disco_tif.io import Z_UNITS_TO_M
+from disco_tif.mosaic import build_vrt
 from disco_tif.pca import DEFAULT_ALTITUDES, DEFAULT_AZIMUTHS, Basis
 
 
@@ -81,6 +82,11 @@ def _parser():
     p.add_argument("dem", type=Path)
     p.add_argument("output", type=Path)
     p.set_defaults(run=_slope)
+
+    p = sub.add_parser("vrt", help="write a VRT mosaic of tiles on one grid, for seamless products")
+    p.add_argument("output", type=Path, help="VRT file to write")
+    p.add_argument("tiles", type=Path, nargs="+", help="tiles on one grid; where they overlap, later ones win")
+    p.set_defaults(run=_vrt)
     return parser
 
 
@@ -115,3 +121,7 @@ def _hillshade(args):
 
 def _slope(args):
     slope(args.dem, args.output, z_units=args.z_units, z_factor=args.z_factor, block_size=args.block_size)
+
+
+def _vrt(args):
+    logging.getLogger(__name__).info("wrote %s", build_vrt(args.tiles, args.output))
