@@ -1,6 +1,6 @@
 # History
 
-## 0.3.0 (2026-12-17)
+## 0.3.0 (2026-12-18)
 
 * `build_vrt` (`disco-tif vrt`) writes a VRT mosaic of tiles on one grid, the same file `gdalbuildvrt` writes, without needing the GDAL command line tools. Run on the VRT, tiles cut from one DEM give products with no seams. Tiles off the grid are refused by name. Closes the seams issue (#8).
 
